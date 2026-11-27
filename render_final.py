@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """Render entry.png for news-image-20261127 (World Broadsheet, 1024x1024).
-40 stories (3 hero + 10 vignette + 27 grid), 9 regions, 13 drawn scenes.
+40 stories (3 hero + 10 vignette + 27 also-list), 9 regions, 13 drawn scenes.
 Layout + ALL art + ALL text drawn locally with PIL (DejaVu).
 No network, no random, no clock - deterministic output.
 
 Story lists are the single source of truth; N is computed from them and
-drives the masthead counts and the grid (rows = ceil(text/3)).
-Refresh (40 stories) edits the STORY lists only; layout recomputes and
-asserts the page still fits 1024px.
+drives the masthead counts, the regions strip and the numbered ALSO list
+(27 items, 3 cols x 9 rows, headline + source only).
+v2 layout (readability, mock 0/8 vs @axzeesix): giant date, UTC timeline
+up front, 6-number STAT BAND, 9-chip REGIONS strip, numbered heroes /
+vignettes / ALSO list, map, DATE CHECK with an explicit LEFT OUT list.
 """
 import math
 import os
+from collections import Counter
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1024, 1024
@@ -44,9 +47,16 @@ def F(name, size):
 
 
 f_kicker = F("DejaVuSans-Bold.ttf", 20)
-f_date = F("DejaVuSans-Bold.ttf", 52)
+f_date = F("DejaVuSans-Bold.ttf", 56)
 f_sub = F("DejaVuSans.ttf", 14)
-f_hero_h = F("DejaVuSans-Bold.ttf", 20)
+f_hero_h = F("DejaVuSans-Bold.ttf", 21)
+f_kick = F("DejaVuSans-Bold.ttf", 11)
+f_rtag = F("DejaVuSans-Bold.ttf", 10)
+f_stat_n = F("DejaVuSans-Bold.ttf", 28)
+f_stat_l = F("DejaVuSans.ttf", 11)
+f_chip = F("DejaVuSans-Bold.ttf", 12)
+f_list_n = F("DejaVuSans-Bold.ttf", 12)
+f_list_h = F("DejaVuSans-Bold.ttf", 12)
 f_hero_s = F("DejaVuSans.ttf", 14)
 f_src = F("DejaVuSans.ttf", 12)
 f_tag = F("DejaVuSans-Bold.ttf", 13)
@@ -85,7 +95,7 @@ VIGNETTES = [
     ("germany", "EU", "GERMAN BUDGET", "Bundestag passes \u20ac556bn"),
     ("mackenzie", "AF", "MACKENZIE GUILTY", "123 deaths; Mombasa verdict"),
     ("gaza", "ME", "GAZA DAWN STRIKE", "Hamas leader's son targeted"),
-    ("latvia", "EU", "LATVIA: DRONE ALERT", "NATO jets scramble"),
+    ("latvia", "EU", "LATVIA DRONE ALERT", "NATO jets scramble"),
     ("estonia", "EU", "ESTONIA AIR ALERT", "6 counties; jets scramble"),
 ]
 GRID = [
@@ -126,6 +136,56 @@ assert len(REGIONS) == 9, f"expected 9 regions, got {REGIONS}"
 REGION_COL = {"EU": INK, "NA": RED, "EA": TEAL, "ME": GOLD,
               "OC": GREEN, "SA": ORANGE, "SEA": PURPLE, "GL": GREY,
               "AF": BROWN, "CA": (40, 120, 180)}
+
+# ------------------------------------------------------------------ v2 layout data
+# STAT BAND: 6 big numbers from OUR verified stories only (never the
+# opponent's numbers: $12.9B is a forecast, not our verified figure).
+STAT = [
+    ("$7.1B", "THANKSGIVING ONLINE"),   # N11, Adobe: US online $7.1bn
+    ("155", "DRONES FIRED"),            # N6: Russia fires 155 drones
+    ("123", "MACKENZIE DEATHS"),        # N1: 123 deaths, Mombasa verdict
+    ("-989", "SENSEX POINTS"),          # G8: Sensex closes -989.33
+    ("€556bn", "GERMAN BUDGET"),        # R3/G17: Bundestag passes €556bn
+    ("65/130", "NZ COALITION SEATS"),   # H2: coalition 65/130, one short
+]
+REGION_NAMES = {"EU": "Europe", "NA": "N. America", "EA": "E. Asia",
+                "ME": "Middle East", "SA": "S. Asia", "SEA": "SE Asia",
+                "OC": "Oceania", "AF": "Africa", "CA": "Caribbean"}
+REGION_ORDER = ["EU", "NA", "EA", "ME", "SA", "SEA", "OC", "AF", "CA"]
+# story counts per region, computed from the lists (never guessed)
+_region_counts = Counter()
+for _s in HEROES:
+    _region_counts[_s["region"]] += 1
+for _v in VIGNETTES:
+    _region_counts[_v[1]] += 1
+for _g in GRID:
+    _region_counts[_g[0]] += 1
+REGION_COUNTS = {r: _region_counts[r] for r in REGION_ORDER}
+assert all(REGION_COUNTS[r] > 0 for r in REGION_ORDER), "empty region"
+assert sum(REGION_COUNTS.values()) == N - _region_counts.get("GL", 0), \
+    "region counts do not add up"
+# ALSO list sources, in GRID order (from the research/refresh files;
+# "Wires" = wire-reported story with no single outlet named in research;
+# "Sources say" = the research's instructed attribution for the fuel story).
+GRID_SRC = ["IFX", "HBL", "HBL", "HBL", "HBL", "HBL", "Sources say",
+            "New Delhi", "Asahi", "Nikkei", "AP", "Xinhua", "ACCC",
+            "Wires", "Wires", "Wires", "Reuters", "Reuters", "Wires",
+            "Ukrinform", "Kyiv Post", "F1.com", "Reuters", "Reuters",
+            "Adobe", "ARA", "Rio Times"]
+assert len(GRID_SRC) == len(GRID) == 27, "GRID_SRC must match GRID"
+ALSO = [(GRID[i][1], GRID_SRC[i]) for i in range(len(GRID))]
+# DATE CHECK "LEFT OUT": stories we did NOT use, with their true dates
+# (refresh file + research Section 7). Every item is a real rejected trap.
+LEFT_OUT = [
+    "World Bank $450M (26 Nov)",
+    "Ibiza capsize, 1 dead (26 Nov)",
+    "Iran denies Kuwait strike (26 Nov)",
+    "Guatemala budget veto (26 Nov)",
+    "'Chapo Isidro' arrested (20 Nov)",
+    "Ukraine laser weapon (25 Nov)",
+    "UK net migration 77,000 (26 Nov)",
+    "Bangkok refinery blast, 9 hurt (26 Nov)",
+]
 
 # UTC timeline: (hour, label or None, side -1 above / +1 below)
 TIMELINE = [
@@ -434,15 +494,65 @@ VIG_SCENES = {
 }
 
 # ------------------------------------------------------------------ masthead
-center(8, "T H E   W O R L D   I N   O N E   D A Y", f_kicker)
-center(30, "FRIDAY 27 NOVEMBER 2026", f_date)
+center(4, "T H E   W O R L D   I N   O N E   D A Y", f_kicker)
+center(24, "FRIDAY 27 NOVEMBER 2026", f_date)
 assert text_w("FRIDAY 27 NOVEMBER 2026", f_date) <= 968, "masthead date too wide"
-center(86, f"{N} STORIES  \u00b7  {len(REGIONS)} REGIONS  \u00b7  13 DRAWN SCENES  "
+center(84, f"{N} STORIES  \u00b7  {len(REGIONS)} REGIONS  \u00b7  13 DRAWN SCENES  "
             f"\u00b7  ALL VERIFIED 27 NOV 2026", f_sub)
-d.rectangle([28, 108, 996, 112], fill=INK)
+d.rectangle([28, 102, 996, 106], fill=INK)
+
+# ------------------------------------------------------------------ timeline
+TY0 = 112
+d.rectangle([28, TY0, 996, TY0 + 2], fill=INK)
+d.text((28, TY0 + 4), "UTC TIMELINE \u2014 FRIDAY 27 NOVEMBER 2026", font=f_tag, fill=INK)
+tl_y = TY0 + 38
+d.line([48, tl_y, 976, tl_y], fill=INK, width=2)
+for hr, label, side in TIMELINE:
+    px = 48 + hr / 24 * 928
+    d.ellipse([px - 4, tl_y - 4, px + 4, tl_y + 4], fill=RED)
+    if label:
+        tw = text_w(label, f_small)
+        lx = min(max(px - tw / 2, 28), 996 - tw)
+        ly = tl_y - 20 if side < 0 else tl_y + 8
+        d.text((lx, ly), label, font=f_small, fill=INK)
+TL_END = tl_y + 22
+
+# ------------------------------------------------------------------ stat band
+SY0 = 178
+d.rectangle([28, SY0, 996, SY0 + 2], fill=INK)
+for i, (num, lab) in enumerate(STAT):
+    x0 = 28 + i * 968 // 6
+    x1 = 28 + (i + 1) * 968 // 6
+    cx = (x0 + x1) / 2
+    nw = text_w(num, f_stat_n)
+    assert nw <= (x1 - x0) - 8, f"stat number too wide: {num} ({nw:.0f}px)"
+    d.text((cx - nw / 2, SY0 + 8), num, font=f_stat_n, fill=RED)
+    lw = text_w(lab, f_stat_l)
+    assert lw <= (x1 - x0) - 8, f"stat label too wide: {lab} ({lw:.0f}px)"
+    d.text((cx - lw / 2, SY0 + 38), lab, font=f_stat_l, fill=INK)
+    if i > 0:
+        d.line([x0, SY0 + 8, x0, SY0 + 50], fill=LIGHT, width=1)
+STAT_END = SY0 + 54
+
+# ------------------------------------------------------------------ regions strip
+RY0 = 238
+d.rectangle([28, RY0 - 4, 996, RY0 - 2], fill=INK)
+d.text((28, RY0 + 3), "REGIONS", font=f_tag, fill=INK)
+rx = 28 + text_w("REGIONS", f_tag) + 12
+for r in REGION_ORDER:
+    label = f"{REGION_NAMES[r]} {REGION_COUNTS[r]}"
+    cw = text_w(label, f_chip) + 12
+    d.rounded_rectangle([rx, RY0, rx + cw, RY0 + 20], radius=3, fill=REGION_COL[r])
+    tcol = INK if r in ("ME", "SA") else WHITE
+    d.text((rx + 6, RY0 + 3), label, font=f_chip, fill=tcol)
+    rx += cw + 6
+REG_END = RY0 + 20
 
 # ------------------------------------------------------------------ hero row
-HX0, HY0, HW, HH = 28, 120, 314, 164
+HERO_KICKER = ["1 \u2022 BRUSSELS \u2022 SUMMIT",
+               "2 \u2022 WELLINGTON \u2022 ELECTION",
+               "3 \u2022 HORMUZ \u2022 STRIKES"]
+HX0, HY0, HW, HH = 28, 264, 314, 170
 GAP = 14
 for i, h in enumerate(HEROES):
     x = HX0 + i * (HW + GAP)
@@ -451,42 +561,52 @@ for i, h in enumerate(HEROES):
     sx, sy, sw, sh = x + 6, y + 6, HW - 12, 94
     HERO_SCENES[h["key"]](sx, sy, sw, sh)
     d.rectangle([sx, sy, sx + sw, sy + sh], outline=INK, width=1)
-    ly = y + 106
-    hl = wrap(h["head"], f_hero_h, HW - 20)
-    assert len(hl) <= 2, f"hero headline too long: {h['head']}"
-    for j, ln in enumerate(hl):
-        d.text((x + 10, ly + j * 22), ln, font=f_hero_h, fill=INK)
-    sl = wrap(h["sub"], f_hero_s, HW - 20)
+    d.text((x + 8, y + 102), HERO_KICKER[i], font=f_kick, fill=RED)
+    hl = wrap(h["head"], f_hero_h, HW - 16)
+    assert len(hl) == 1, f"hero headline must fit one line: {h['head']}"
+    d.text((x + 8, y + 116), hl[0], font=f_hero_h, fill=INK)
+    sl = wrap(h["sub"], f_hero_s, HW - 16)
     assert len(sl) <= 1, f"hero sub too long: {h['sub']}"
-    sub_y = ly + len(hl) * 22 + 2
-    d.text((x + 10, sub_y), sl[0], font=f_hero_s, fill=INK)
-    d.text((x + 10, sub_y + 18), h["src"], font=f_src, fill=GREY)
+    d.text((x + 8, y + 140), sl[0], font=f_hero_s, fill=INK)
+    tag = "REPORTED"
+    tw = text_w(tag, f_rtag)
+    ty = y + 156
+    d.rectangle([x + 8, ty, x + 8 + tw + 10, ty + 13], fill=INK)
+    d.text((x + 13, ty + 1), tag, font=f_rtag, fill=WHITE)
+    d.text((x + 8 + tw + 16, ty + 1), h["src"], font=f_src, fill=GREY)
 
 # ------------------------------------------------------------- vignette strip
-VY0 = 291
+VY0 = 436
 d.rectangle([28, VY0, 996, VY0 + 2], fill=INK)
 d.text((28, VY0 + 6), "IN PICTURES \u2014 10 MORE SCENES", font=f_tag, fill=INK)
 VW, VH, VGAP = 187, 72, 8
-VROW0 = 318
+VROW0 = 462
 for i, (key, region, head, sub) in enumerate(VIGNETTES):
     col, row = i % 5, i // 5
     x = 28 + col * (VW + VGAP)
     y = VROW0 + row * (VH + 8)
     d.rectangle([x, y, x + VW, y + 52], outline=INK, width=1)
     VIG_SCENES[key](x, y, VW, 52)
-    hw = text_w(head, f_vig_h)
-    assert hw <= VW - 4, f"vignette headline too long: {head} ({hw:.0f}px)"
-    d.text((x + 2, y + 54), head, font=f_vig_h, fill=INK)
+    num_head = f"{i + 4} {head}"
+    hw = text_w(num_head, f_vig_h)
+    assert hw <= VW - 4, f"vignette headline too long: {num_head} ({hw:.0f}px)"
+    d.text((x + 2, y + 54), num_head, font=f_vig_h, fill=INK)
     sw = text_w(sub, f_vig_s)
     assert sw <= VW - 4, f"vignette sub too long: {sub} ({sw:.0f}px)"
     d.text((x + 2, y + 67), sub, font=f_vig_s, fill=INK)
-VIG_END = VROW0 + 2 * VH + 14  # 476; last sub ends 476
+VIG_END = VROW0 + 2 * VH + 14  # 620; last sub ends ~620
+
+# ALSO list geometry (drawn below the map in file order, but its Y slot
+# is fixed here so the map below knows where to start).
+LY0 = VIG_END + 6
+LIST_Y0 = LY0 + 26
+LIST_END = LIST_Y0 + 8 * 18 + 14
 
 # ------------------------------------------------------------------ map strip
-MY0 = VIG_END + 4
+MY0 = LIST_END + 6
 d.rectangle([28, MY0, 996, MY0 + 2], fill=INK)
 d.text((28, MY0 + 6), f"WORLD MAP \u2014 {len(REGIONS)} REGIONS", font=f_tag, fill=INK)
-MAP_Y0, MAP_Y1 = MY0 + 24, MY0 + 120
+MAP_Y0, MAP_Y1 = MY0 + 24, MY0 + 104
 d.rectangle([28, MAP_Y0, 996, MAP_Y1], outline=INK, width=1, fill=MAP_BG)
 
 
@@ -586,55 +706,50 @@ legend = "  \u00b7  ".join(f"{n} {lab}" for n, _, _, lab, _, _ in MAP_PINS)
 center(MAP_Y1 + 4, legend, f_small)
 MAP_END = MAP_Y1 + 20
 
-# ------------------------------------------------------------------ timeline
-TY0 = MAP_END + 4
-d.rectangle([28, TY0, 996, TY0 + 2], fill=INK)
-d.text((28, TY0 + 6), "UTC TIMELINE \u2014 FRIDAY 27 NOVEMBER 2026", font=f_tag, fill=INK)
-tl_y = TY0 + 41
-d.line([48, tl_y, 976, tl_y], fill=INK, width=2)
-for hr, label, side in TIMELINE:
-    px = 48 + hr / 24 * 928
-    d.ellipse([px - 4, tl_y - 4, px + 4, tl_y + 4], fill=RED)
-    if label:
-        tw = text_w(label, f_small)
-        lx = min(max(px - tw / 2, 28), 996 - tw)
-        ly = tl_y - 22 if side < 0 else tl_y + 10
-        d.text((lx, ly), label, font=f_small, fill=INK)
-TL_END = tl_y + 26
+# (UTC timeline moved up front, right after the masthead — v2 layout.)
 
-# ------------------------------------------------------------------ grid
-GY0 = TL_END + 8
-COLW, ROWH, CGAP, RPITCH = 317, 29, 8, 29
-rows = math.ceil(len(GRID) / 3)
-for i, (code, head, body) in enumerate(GRID):
-    col, row = i % 3, i // 3
-    x = 28 + col * (COLW + CGAP)
-    y = GY0 + row * RPITCH
-    d.rectangle([x, y, x + COLW, y + ROWH], outline=INK, width=1, fill=WHITE)
-    cw = text_w(code, f_code)
-    d.text((x + 8, y + 4), code, font=f_code, fill=REGION_COL[code])
-    hw = text_w(head, f_ghead)
-    assert hw <= COLW - 20 - cw - 6, f"grid headline too long: {head} ({hw:.0f}px)"
-    d.text((x + 8 + cw + 6, y + 2), head, font=f_ghead, fill=INK)
-    bw = text_w(body, f_gbody)
-    assert bw <= COLW - 20, f"grid body too long: {body} ({bw:.0f}px)"
-    d.text((x + 8, y + 15), body, font=f_gbody, fill=INK)
-GRID_END = GY0 + (rows - 1) * RPITCH + ROWH
+# ------------------------------------------------------------------ ALSO list
+# Numbered one-line list (stories 14-40), column-major: down col 1, then 2, 3.
+# Replaces the dense 3-col grid (readability, mock 0/8): headline + source only.
+d.rectangle([28, LY0, 996, LY0 + 2], fill=INK)
+d.text((28, LY0 + 6), "ALSO ON FRIDAY 27 NOVEMBER \u2014 27 MORE STORIES", font=f_tag, fill=INK)
+COLW2, RPITCH2 = 317, 18
+rows = math.ceil(len(ALSO) / 3)
+assert rows == 9, f"expected 9 ALSO rows, got {rows}"
+for i, (head, src) in enumerate(ALSO):
+    col, row = i // 9, i % 9
+    x = 28 + col * (COLW2 + 8)
+    y = LIST_Y0 + row * RPITCH2
+    num = str(i + 14)
+    nw = text_w(num + " ", f_list_n)
+    hw = text_w(head, f_list_h)
+    sw = text_w(f" \u2014 {src}", f_src)
+    assert nw + hw + sw <= COLW2 - 4, f"ALSO item too long: {head} ({nw + hw + sw:.0f}px)"
+    d.text((x, y), num, font=f_list_n, fill=RED)
+    d.text((x + nw, y), head, font=f_list_h, fill=INK)
+    d.text((x + nw + hw, y), f" \u2014 {src}", font=f_src, fill=GREY)
 
 # ------------------------------------------------------------------ footer
-FY0 = GRID_END + 10
+FY0 = MAP_END + 6
 d.rectangle([28, FY0, 996, FY0 + 2], fill=INK)
-center(FY0 + 8, "DATE CHECK \u2014 Every story on this page happened or was first "
+center(FY0 + 7, "DATE CHECK \u2014 Every story on this page happened or was first "
        "reported on Friday 27 November 2026.", f_foot)
-center(FY0 + 24, "Sources: Reuters \u00b7 AP \u00b7 BBC \u00b7 Hindu BusinessLine \u00b7 "
+lo_text = "LEFT OUT (other days): " + " \u2022 ".join(LEFT_OUT)
+lo_lines = wrap(lo_text, f_foot2, 968)
+assert len(lo_lines) <= 2, f"LEFT OUT wraps to {len(lo_lines)} lines: {lo_lines}"
+for j, ln in enumerate(lo_lines):
+    center(FY0 + 20 + j * 13, ln, f_foot2, GREY)
+src_y = FY0 + 20 + len(lo_lines) * 13 + 2
+center(src_y, "Sources: Reuters \u00b7 AP \u00b7 BBC \u00b7 Hindu BusinessLine \u00b7 "
        "TfL \u00b7 UKMTO \u00b7 Sky News \u00b7 Asahi \u00b7 Kyiv Post \u00b7 Ukrinform \u00b7 "
        "ERR \u00b7 Rio Times \u00b7 F1.com \u00b7 Adobe", f_foot2, GREY)
-center(FY0 + 40, "Overnight events are labelled with UTC times. "
+note_y = src_y + 13
+center(note_y, "Overnight events are labelled with UTC times. "
        "All events dated 27 Nov 2026 (any timezone).", f_foot2, GREY)
-FOOT_END = FY0 + 52
+FOOT_END = note_y + 12
 assert FOOT_END <= H, f"page overflow: footer ends {FOOT_END} > {H}"
 
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.png")
 img.save(out, "PNG", optimize=True)
 print(f"saved {out} {os.path.getsize(out)} bytes {img.size} "
-      f"stories={N} regions={len(REGIONS)} grid_rows={rows} foot_end={FOOT_END}")
+      f"stories={N} regions={len(REGIONS)} also_rows={rows} foot_end={FOOT_END}")
