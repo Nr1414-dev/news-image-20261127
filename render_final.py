@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Render entry.png for news-image-20261127 (World Broadsheet, 1024x1024).
-40 stories (3 hero + 10 vignette + 27 also-list), 9 regions, 13 drawn scenes.
+40 stories (3 hero + 10 vignette + 27 also-list), 10 regions, 13 drawn scenes.
 Layout + ALL art + ALL text drawn locally with PIL (DejaVu).
 No network, no random, no clock - deterministic output.
 
@@ -8,13 +8,20 @@ Story lists are the single source of truth; N is computed from them and
 drives the masthead counts, the regions strip and the numbered ALSO list
 (27 items, 2 cols x 14 rows, headline + source only).
 v2 layout (readability, mock 0/8 vs @axzeesix): giant date, UTC timeline
-up front, 6-number STAT BAND, 10-chip REGIONS strip (incl. Global 1),
+up front, 6-number STAT BAND, 11-chip REGIONS strip (incl. Global 1),
 numbered heroes / vignettes / ALSO list, map, DATE CHECK with an explicit
 LEFT OUT list.
 v3 layout (readability + craft, re-mock 1/8 vs @axzeesix): vignettes are
 bigger headline cards (58px scene + red number kicker + 15px bold headline),
 map + ALSO list sit SIDE BY SIDE (map finally 200px tall, not an 80px strip;
 ALSO 2 columns, 13px type), footer DATE CHECK bold black left-aligned.
+v4 layout (bug + readability, re-mock 4/8 vs @axzeesix): Rio moves out of
+South Asia into a 10th region (South America); map pins 9 (Rio, east coast)
+and 2 (Wellington, pulled in + leader line) fixed; vignettes are headline
+cards again (17px bold headline, wraps to 2 lines, red number prefix,
+11px deck); NZ hero is a chamber SCENE (Beehive + speaker desk/chair in
+front of the hemicycle, not a bare chart); Gulf hero brightened (dusk sky,
+light tanker, bigger flames); map thinned to 176px to fund the cards.
 """
 import math
 import os
@@ -59,13 +66,13 @@ f_kick = F("DejaVuSans-Bold.ttf", 11)
 f_rtag = F("DejaVuSans-Bold.ttf", 10)
 f_stat_n = F("DejaVuSans-Bold.ttf", 28)
 f_stat_l = F("DejaVuSans.ttf", 11)
-f_chip = F("DejaVuSans-Bold.ttf", 12)
+f_chip = F("DejaVuSans-Bold.ttf", 11)
 f_list_n = F("DejaVuSans-Bold.ttf", 12)
 f_list_h = F("DejaVuSans-Bold.ttf", 13)
 f_hero_s = F("DejaVuSans.ttf", 14)
 f_src = F("DejaVuSans.ttf", 12)
 f_tag = F("DejaVuSans-Bold.ttf", 13)
-f_vig_h = F("DejaVuSans-Bold.ttf", 15)
+f_vig_h = F("DejaVuSans-Bold.ttf", 17)
 f_vig_s = F("DejaVuSans.ttf", 11)
 f_vig_k = F("DejaVuSans-Bold.ttf", 10)
 f_leg = F("DejaVuSans.ttf", 11)
@@ -133,17 +140,17 @@ GRID = [
     ("EA", "Japan Tobacco rallies", "Imperial \u00a325.9bn deal in focus"),
     ("NA", "Thanksgiving sales $7.1bn", "US online +10.4% (Adobe)"),
     ("OC", "Australia tips $7.2bn", "Record Black Friday spend (ARA)"),
-    ("SA", "Rio arrests 'Capit\u00e3o L\u00e9o'", "Militia-linked officer held"),
+    ("SAM", "Rio arrests 'Capit\u00e3o L\u00e9o'", "Militia-linked officer held"),
 ]
 N = len(HEROES) + len(VIGNETTES) + len(GRID)
 assert N == 40, f"expected 40 stories, got {N}"
 ALL_REGIONS = ({s["region"] for s in HEROES}
                | {v[1] for v in VIGNETTES} | {g[0] for g in GRID})
 REGIONS = sorted(ALL_REGIONS - {"GL"})
-assert len(REGIONS) == 9, f"expected 9 regions, got {REGIONS}"
+assert len(REGIONS) == 10, f"expected 10 regions, got {REGIONS}"
 REGION_COL = {"EU": INK, "NA": RED, "EA": TEAL, "ME": GOLD,
               "OC": GREEN, "SA": ORANGE, "SEA": PURPLE, "GL": GREY,
-              "AF": BROWN, "CA": (40, 120, 180)}
+              "AF": BROWN, "CA": (40, 120, 180), "SAM": (170, 50, 110)}
 
 # ------------------------------------------------------------------ v2 layout data
 # STAT BAND: 6 big numbers from OUR verified stories only (never the
@@ -159,8 +166,8 @@ STAT = [
 REGION_NAMES = {"EU": "Europe", "NA": "N. America", "EA": "E. Asia",
                 "ME": "Middle East", "SA": "S. Asia", "SEA": "SE Asia",
                 "OC": "Oceania", "AF": "Africa", "CA": "Caribbean",
-                "GL": "Global"}
-REGION_ORDER = ["EU", "NA", "EA", "ME", "SA", "SEA", "OC", "AF", "CA"]
+                "SAM": "S. America", "GL": "Global"}
+REGION_ORDER = ["EU", "NA", "EA", "ME", "SA", "SEA", "OC", "AF", "CA", "SAM"]
 # story counts per region, computed from the lists (never guessed)
 _region_counts = Counter()
 for _s in HEROES:
@@ -286,22 +293,24 @@ def scene_eu(x, y, w, h):
 
 def scene_nz(x, y, w, h):
     d.rectangle([x, y, x + w, y + h], fill=SKY)
-    # Beehive (Wellington) at left.
-    bx, by, bw, bh = x + 8, y + 16, 56, 62
+    # Beehive (Wellington), bigger and prominent at left.
+    bx, by, bw, bh = x + 6, y + 8, 70, 64
     d.rounded_rectangle([bx, by, bx + bw, by + bh], radius=10, fill=(150, 155, 160))
-    for yy in range(by + 12, by + bh - 6, 10):
+    for yy in range(by + 14, by + bh - 6, 9):
         d.line([bx + 4, yy, bx + bw - 4, yy], fill=(120, 125, 130), width=1)
-    d.pieslice([bx + 6, by - 8, bx + bw - 6, by + 14], 180, 360, fill=(120, 125, 130))
-    d.rectangle([x, y + h - 8, x + w, y + h], fill=(110, 140, 110))
-    # Parliament chamber: seats in 3 concentric arcs (hemicycle), NOT
-    # straight rows — straight rows read as a bar chart (mock v2). The arcs
-    # are schematic (56 blocks standing for 130 seats; the exact 65/130 is
-    # carried by the stat band + sub-line), coloured proportionally:
-    # blue ~half (coalition), then grey / red / green. The empty seat is
-    # the centre seat of the middle arc (first seat the coalition lacks),
-    # drawn white with a gold outline + star: the missing seat.
-    cx, cy = x + 195, y + 128
-    arcs = [(95, 23), (78, 19), (61, 14)]  # (radius, seat blocks)
+    d.pieslice([bx + 6, by - 6, bx + bw - 6, by + 14], 180, 360, fill=(120, 125, 130))
+    d.rectangle([bx - 2, by + bh, bx + bw + 2, by + bh + 4], fill=(110, 115, 120))
+    # Chamber floor (green carpet) along the bottom.
+    d.rectangle([x, y + h - 12, x + w, y + h], fill=(70, 105, 80))
+    # Parliament chamber: seats in 3 concentric arcs (hemicycle). The arcs
+    # read as a ROOM, not a bare chart, because the speaker's desk + chair
+    # sit in front of them at the focal point (mock v3). 56 blocks stand
+    # for 130 seats (a few front-row blocks hide behind the desk, as in a
+    # real chamber); the exact 65/130 is carried by the stat band +
+    # sub-line. The empty seat is the centre seat of the middle arc (the
+    # first seat the coalition lacks), white with a gold outline + star.
+    cx, cy = x + 198, y + 108
+    arcs = [(88, 23), (72, 19), (56, 14)]  # (radius, seat blocks)
     for r, _n in arcs:
         pts = []
         for k in range(25):
@@ -328,50 +337,63 @@ def scene_nz(x, y, w, h):
                 col = BLUE if idx < 28 else GREY if idx < 40 else RED if idx < 49 else GREEN
                 d.polygon(corners, fill=col)
             idx += 1
+    # Speaker's chair (high back, dark green) + desk (dark wood, white
+    # paper + gold pen) in front of the arcs, at the focal point.
+    d.rounded_rectangle([cx - 15, y + h - 40, cx + 15, y + h - 24], radius=3, fill=(30, 80, 60))
+    d.rectangle([cx - 15, y + h - 40, cx + 15, y + h - 36], fill=(25, 65, 50))
+    d.rounded_rectangle([cx - 52, y + h - 24, cx + 52, y + h - 10], radius=3, fill=(90, 60, 35))
+    d.rectangle([cx - 52, y + h - 24, cx + 52, y + h - 21], fill=(110, 75, 45))
+    d.rectangle([cx - 20, y + h - 20, cx + 8, y + h - 14], fill=WHITE)
+    d.line([cx - 34, y + h - 17, cx - 26, y + h - 17], fill=GOLD, width=2)
 
 
 def scene_gulf(x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=NAVY)
+    # v4: the night scene read as a black silhouette (mock v3) — dusk-blue
+    # sky instead of navy, a light-steel tanker with lit windows (not a
+    # black slab), bigger flames with a glow halo, lighter sea.
+    d.rectangle([x, y, x + w, y + h], fill=(58, 86, 128))
     for sx, sy in [(x + 20, y + 12), (x + 60, y + 20), (x + 120, y + 10),
                    (x + 180, y + 16), (x + 250, y + 12), (x + 280, y + 24)]:
         d.ellipse([sx - 1, sy - 1, sx + 1, sy + 1], fill=WHITE)
     d.ellipse([x + w - 42, y + 8, x + w - 18, y + 32], fill=(255, 230, 150))
-    d.ellipse([x + w - 36, y + 6, x + w - 14, y + 28], fill=NAVY)
-    d.rectangle([x, y + h - 26, x + w, y + h], fill=(18, 60, 110))
-    d.arc([x + 10, y + h - 22, x + 60, y + h - 8], 180, 360, fill=(200, 220, 240), width=2)
-    d.arc([x + 180, y + h - 24, x + 240, y + h - 10], 180, 360, fill=(200, 220, 240), width=2)
+    d.ellipse([x + w - 36, y + 6, x + w - 14, y + 28], fill=(58, 86, 128))
+    d.rectangle([x, y + h - 26, x + w, y + h], fill=(30, 90, 150))
+    d.arc([x + 10, y + h - 22, x + 60, y + h - 8], 180, 360, fill=(220, 235, 245), width=2)
+    d.arc([x + 180, y + h - 24, x + 240, y + h - 10], 180, 360, fill=(220, 235, 245), width=2)
+    # tanker: light steel hull + deck stripe + lit superstructure.
     d.polygon([(x + 60, y + 58), (x + 235, y + 58), (x + 250, y + 70), (x + 60, y + 70)],
-              fill=DARK)
-    d.rectangle([x + 200, y + 40, x + 232, y + 58], fill=(25, 25, 30))
-    d.rectangle([x + 208, y + 32, x + 216, y + 40], fill=(25, 25, 30))
+              fill=(70, 85, 105))
+    d.rectangle([x + 60, y + 58, x + 250, y + 62], fill=(90, 105, 125))
+    d.rectangle([x + 200, y + 40, x + 232, y + 58], fill=(210, 215, 220))
+    d.rectangle([x + 206, y + 46, x + 214, y + 52], fill=(255, 210, 60))
+    d.rectangle([x + 220, y + 46, x + 228, y + 52], fill=(255, 210, 60))
+    d.rectangle([x + 208, y + 32, x + 216, y + 40], fill=(90, 95, 105))
+    # flame: glow halo + bigger star, smoke rising above it.
     ex, ey = x + 150, y + 34
-    star(ex, ey, 14, (255, 140, 0))
-    star(ex, ey, 8, (255, 210, 60))
-    d.ellipse([x + 130, y + 14, x + 146, y + 28], fill=(120, 120, 130))
-    d.ellipse([x + 150, y + 8, x + 164, y + 22], fill=(140, 140, 150))
-    d.ellipse([x + 90, y + 22, x + 94, y + 26], fill=WHITE)
-    d.line([x + 84, y + 24, x + 88, y + 24], fill=WHITE, width=1)
-    # v3: the black upper half was the craft complaint — fill it, don't
-    # leave it blank: more stars, thin clouds, a distant ship, extra smoke,
-    # a second flame lick, moon reflection, extra waves.
-    for sx, sy, r in [(x + 40, y + 34, 2), (x + 95, y + 8, 2), (x + 150, y + 44, 1),
-                      (x + 210, y + 6, 2), (x + 240, y + 30, 1), (x + 15, y + 44, 1),
-                      (x + 265, y + 44, 2), (x + 75, y + 38, 1)]:
-        d.ellipse([sx - r, sy - r, sx + r, sy + r], fill=WHITE)
-    d.ellipse([x + 30, y + 26, x + 80, y + 36], fill=(35, 45, 75))
-    d.ellipse([x + 200, y + 20, x + 250, y + 30], fill=(35, 45, 75))
+    d.ellipse([ex - 22, ey - 18, ex + 22, ey + 18], fill=(255, 170, 40))
+    star(ex, ey, 17, (255, 140, 0))
+    star(ex, ey, 10, (255, 210, 60))
+    star(x + 178, y + 52, 9, (255, 140, 0))
+    d.ellipse([x + 130, y + 14, x + 146, y + 28], fill=(140, 140, 150))
+    d.ellipse([x + 150, y + 8, x + 164, y + 22], fill=(160, 160, 170))
+    d.ellipse([x + 168, y + 2, x + 186, y + 14], fill=(170, 170, 180))
+    d.ellipse([x + 120, y + 4, x + 134, y + 16], fill=(150, 150, 160))
+    # clouds, distant ship (lighter now), moon reflection, extra waves.
+    d.ellipse([x + 30, y + 26, x + 80, y + 36], fill=(90, 110, 145))
+    d.ellipse([x + 200, y + 20, x + 250, y + 30], fill=(90, 110, 145))
     d.polygon([(x + 18, y + h - 30), (x + 66, y + h - 30), (x + 72, y + h - 24),
-               (x + 18, y + h - 24)], fill=(10, 14, 24))
-    d.rectangle([x + 38, y + h - 38, x + 48, y + h - 30], fill=(10, 14, 24))
+               (x + 18, y + h - 24)], fill=(50, 65, 85))
+    d.rectangle([x + 38, y + h - 38, x + 48, y + h - 30], fill=(50, 65, 85))
     d.ellipse([x + 24, y + h - 29, x + 27, y + h - 26], fill=(255, 210, 60))
     d.ellipse([x + 58, y + h - 29, x + 61, y + h - 26], fill=(255, 80, 60))
     for ry in range(y + h - 24, y + h - 2, 5):
         d.line([x + w - 34, ry, x + w - 22, ry], fill=(220, 200, 130), width=2)
-    d.ellipse([x + 168, y + 2, x + 186, y + 14], fill=(150, 150, 160))
-    d.ellipse([x + 120, y + 4, x + 134, y + 16], fill=(130, 130, 140))
-    star(x + 178, y + 52, 7, (255, 140, 0))
-    d.arc([x + 90, y + h - 20, x + 150, y + h - 6], 180, 360, fill=(200, 220, 240), width=2)
-    d.arc([x + 250, y + h - 22, x + 300, y + h - 8], 180, 360, fill=(200, 220, 240), width=2)
+    d.arc([x + 90, y + h - 20, x + 150, y + h - 6], 180, 360, fill=(220, 235, 245), width=2)
+    d.arc([x + 250, y + h - 22, x + 300, y + h - 8], 180, 360, fill=(220, 235, 245), width=2)
+    for sx, sy, r in [(x + 40, y + 34, 2), (x + 95, y + 8, 2), (x + 150, y + 44, 1),
+                      (x + 210, y + 6, 2), (x + 240, y + 30, 1), (x + 15, y + 44, 1),
+                      (x + 265, y + 44, 2), (x + 75, y + 38, 1)]:
+        d.ellipse([sx - r, sy - r, sx + r, sy + r], fill=WHITE)
 
 
 HERO_SCENES = {"eu": scene_eu, "nz": scene_nz, "gulf": scene_gulf}
@@ -595,18 +617,18 @@ d.text((28, RY0 + 3), "REGIONS", font=f_tag, fill=INK)
 rx = 28 + text_w("REGIONS", f_tag) + 12
 for r in REGION_ORDER:
     label = f"{REGION_NAMES[r]} {REGION_COUNTS[r]}"
-    cw = text_w(label, f_chip) + 12
+    cw = text_w(label, f_chip) + 10
     d.rounded_rectangle([rx, RY0, rx + cw, RY0 + 20], radius=3, fill=REGION_COL[r])
     tcol = INK if r in ("ME", "SA") else WHITE
-    d.text((rx + 6, RY0 + 3), label, font=f_chip, fill=tcol)
-    rx += cw + 6
+    d.text((rx + 5, RY0 + 3), label, font=f_chip, fill=tcol)
+    rx += cw + 5
 # Global chip (the one story with no region — Amazon strikes): the chips
 # must add up to all 40 stories, not 39 (mock v2 caught the missing chip).
 label = f"Global {_region_counts.get('GL', 0)}"
-cw = text_w(label, f_chip) + 12
+cw = text_w(label, f_chip) + 10
 d.rounded_rectangle([rx, RY0, rx + cw, RY0 + 20], radius=3, fill=GREY)
-d.text((rx + 6, RY0 + 3), label, font=f_chip, fill=WHITE)
-rx += cw + 6
+d.text((rx + 5, RY0 + 3), label, font=f_chip, fill=WHITE)
+rx += cw + 5
 assert rx <= 996, f"regions strip overflows: ends {rx:.0f}"
 REG_END = RY0 + 20
 
@@ -614,65 +636,71 @@ REG_END = RY0 + 20
 HERO_KICKER = ["1 \u2022 BRUSSELS \u2022 SUMMIT",
                "2 \u2022 WELLINGTON \u2022 ELECTION",
                "3 \u2022 HORMUZ \u2022 STRIKES"]
-HX0, HY0, HW, HH = 28, 264, 314, 170
+HX0, HY0, HW, HH = 28, 264, 314, 160
 GAP = 14
 for i, h in enumerate(HEROES):
     x = HX0 + i * (HW + GAP)
     y = HY0
     d.rectangle([x, y, x + HW, y + HH], outline=INK, width=2, fill=WHITE)
-    sx, sy, sw, sh = x + 6, y + 6, HW - 12, 94
+    sx, sy, sw, sh = x + 6, y + 6, HW - 12, 84
     HERO_SCENES[h["key"]](sx, sy, sw, sh)
     d.rectangle([sx, sy, sx + sw, sy + sh], outline=INK, width=1)
-    d.text((x + 8, y + 102), HERO_KICKER[i], font=f_kick, fill=RED)
+    d.text((x + 8, y + 92), HERO_KICKER[i], font=f_kick, fill=RED)
     hl = wrap(h["head"], f_hero_h, HW - 16)
     assert len(hl) == 1, f"hero headline must fit one line: {h['head']}"
-    d.text((x + 8, y + 116), hl[0], font=f_hero_h, fill=INK)
+    d.text((x + 8, y + 106), hl[0], font=f_hero_h, fill=INK)
     sl = wrap(h["sub"], f_hero_s, HW - 16)
     assert len(sl) <= 1, f"hero sub too long: {h['sub']}"
-    d.text((x + 8, y + 140), sl[0], font=f_hero_s, fill=INK)
+    d.text((x + 8, y + 130), sl[0], font=f_hero_s, fill=INK)
     tag = "REPORTED"
     tw = text_w(tag, f_rtag)
-    ty = y + 156
+    ty = y + 146
     d.rectangle([x + 8, ty, x + 8 + tw + 10, ty + 13], fill=INK)
     d.text((x + 13, ty + 1), tag, font=f_rtag, fill=WHITE)
     d.text((x + 8 + tw + 16, ty + 1), h["src"], font=f_src, fill=GREY)
 
 # ------------------------------------------------------------- vignette strip
-VY0 = 436
+VY0 = 426
 d.rectangle([28, VY0, 996, VY0 + 2], fill=INK)
 d.text((28, VY0 + 6), "IN PICTURES \u2014 10 MORE SCENES", font=f_tag, fill=INK)
-# v3 (readability, re-mock 1/8): bigger headline cards — 58px scene, red
-# number kicker, 15px bold headline (no number prefix: the longest headlines
-# only fit at 15px without it), 11px sub. Target: 13 headlines readable at
-# 300px (3 hero + 10 vignette), like the opponent's cards 4-13.
-VW, VH, VGAP = 187, 98, 6
-VROW0 = 462
+# v4 (readability, re-mock 4/8): headline cards again — 17px bold headline
+# that wraps to 2 lines (red number prefix on line 1, no separate kicker
+# row) + 11px deck below the scene. The 15px single-line headlines of v3
+# were too small at 300px; the opponent's cards 4-13 are big bold heads.
+# Target: all 13 headlines (3 hero + 10 vignette) readable at 300px.
+VW, VH, VGAP = 187, 112, 6
+VROW0 = 452
 for i, (key, region, head, sub) in enumerate(VIGNETTES):
     col, row = i % 5, i // 5
     x = 28 + col * (VW + VGAP)
     y = VROW0 + row * (VH + VGAP)
     d.rectangle([x, y, x + VW, y + 58], outline=INK, width=1)
     VIG_SCENES[key](x, y, VW, 58)
-    d.text((x + 2, y + 60), f"{i + 4} \u2022", font=f_vig_k, fill=RED)
-    hw = text_w(head, f_vig_h)
-    assert hw <= VW - 4, f"vignette headline too long: {head} ({hw:.0f}px)"
-    d.text((x + 2, y + 71), head, font=f_vig_h, fill=INK)
+    pre = f"{i + 4} \u2022 "
+    pre_w = text_w(pre, f_vig_h)
+    hl = wrap(head, f_vig_h, VW - 4 - pre_w)
+    assert len(hl) <= 2, f"vignette headline wraps to {len(hl)}: {head}"
+    d.text((x + 2, y + 60), pre, font=f_vig_h, fill=RED)
+    d.text((x + 2 + pre_w, y + 60), hl[0], font=f_vig_h, fill=INK)
+    if len(hl) > 1:
+        d.text((x + 2, y + 79), hl[1], font=f_vig_h, fill=INK)
     sw = text_w(sub, f_vig_s)
     assert sw <= VW - 4, f"vignette sub too long: {sub} ({sw:.0f}px)"
-    d.text((x + 2, y + 87), sub, font=f_vig_s, fill=INK)
-VIG_END = VROW0 + 2 * VH + 14  # 672
+    d.text((x + 2, y + 98), sub, font=f_vig_s, fill=INK)
+VIG_END = VROW0 + 2 * VH + 14  # 690
 
 # ------------------------------------------------------------------ bottom block (v3)
 # Map + ALSO list SIDE BY SIDE (was stacked): the stacked version cost
 # 184 + 124 px; side by side the block is ~255 px and the map finally gets
-# real height (200 px instead of an 80 px strip) while ALSO gets 2 columns
-# with bigger type. This is what funds the bigger vignettes + footer.
+# real height (176 px in v4, 200 px in v3, instead of an 80 px strip) while
+# ALSO gets 2 columns with bigger type. This is what funds the bigger
+# vignettes + footer.
 LY0 = VIG_END + 6
 MY0 = LY0
 LIST_Y0 = LY0 + 26
 ALSO_X0 = 364
 ALSO_W = 996 - ALSO_X0  # 632
-COLW2, RPITCH2 = (ALSO_W - 8) // 2, 16
+COLW2, RPITCH2 = (ALSO_W - 8) // 2, 15
 rows = math.ceil(len(ALSO) / 2)
 assert rows == 14, f"expected 14 ALSO rows, got {rows}"
 LIST_END = LIST_Y0 + (rows - 1) * RPITCH2 + 14
@@ -682,7 +710,7 @@ MAP_X0, MAP_X1 = 28, 348
 d.rectangle([28, MY0, 996, MY0 + 2], fill=INK)
 d.text((28, MY0 + 6), f"WORLD MAP \u2014 {len(REGIONS)} REGIONS", font=f_tag, fill=INK)
 d.text((ALSO_X0, LY0 + 6), "ALSO ON FRIDAY 27 NOVEMBER \u2014 27 MORE STORIES", font=f_tag, fill=INK)
-MAP_Y0, MAP_Y1 = MY0 + 24, MY0 + 224
+MAP_Y0, MAP_Y1 = MY0 + 24, MY0 + 200
 d.rectangle([MAP_X0, MAP_Y0, MAP_X1, MAP_Y1], outline=INK, width=1, fill=MAP_BG)
 
 
@@ -766,6 +794,16 @@ for num, lat, lon, label in PINS_LATLON:
             break
     if px > MAP_X1 - 10:
         px = MAP_X1 - 22
+    # v4: pin 9 (Rio) reads as west coast — the 18px badge covers the whole
+    # width of S. America at that latitude. Push the badge into the Atlantic
+    # east of Brazil; the leader line points to the true spot.
+    if num == 9:
+        px, py = tx + 16, ty - 8
+    # v4: pin 2 (Wellington) reads as clipped by the panel edge. Pull the
+    # badge further in and up, into open ocean; the leader line points to
+    # the true spot on New Zealand.
+    if num == 2:
+        px, py = tx - 33, ty - 41
     MAP_PINS.append((num, px, py, label, tx, ty))
 # faint graticule so the panel reads as a map, not green slabs
 for gx in (MAP_X0 + 70, MAP_X0 + 140, MAP_X0 + 210, MAP_X0 + 280):

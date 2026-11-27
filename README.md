@@ -10,24 +10,27 @@ An AI judge that can see images compares entries two at a time; the 50 best win 
 
 ## Entry title (submission)
 
-Friday 27 November 2026: 26 stories, 13 drawn scenes, map, UTC timeline and a date check —
+Friday 27 November 2026: 40 stories, 13 drawn scenes, map, UTC timeline and a date check —
 EU summit deadlocks, New Zealand hangs, Hormuz tankers burn
 
 ## The image
 
 A 1024×1024 "World Broadsheet": masthead with the date as large as possible (the judge is
-not told which day is judged), a hero row of the three biggest stories as drawn scenes
+not told which day is judged), a UTC timeline, a 6-number stat band, a regions strip
+(10 regions + Global), a hero row of the three biggest stories as drawn scenes
 (EU summit deadlock, NZ hung parliament 65/130, Gulf escalation overnight), a strip of
-10 more drawn vignettes (13 drawn scenes total), a world map with 7 numbered region pins,
-a UTC timeline, a three-column grid of short labelled stories (13 text cells), and a footer
-date-check.
+10 more drawn vignettes (13 drawn scenes total, each a headline card), a world map with 9
+numbered region pins side by side with a two-column ALSO list of 27 more stories, and a
+footer date-check with an explicit LEFT OUT list.
 
-**This build:** 26 stories, all verified as 27 Nov 2026 (happened or first reported that day,
+**This build:** 40 stories, all verified as 27 Nov 2026 (happened or first reported that day,
 any timezone) — full list with sources in `../news-image-20261127-research.txt` (Sections 4
-and 6). No story from the 33-item trap list (Section 7) is used: no Kuwait Italian deaths
+and 6) plus the refresh brief `../goals/make-fun-bounty-entries/hidden_files/news-image-20261127-refresh-2026-11-28.txt`.
+No story from the 33-item trap list (Section 7) is used: no Kuwait Italian deaths
 (26 Nov), no Macy's postponement (25 Nov), no Gukesh Game 3 (26 Nov), no UK migration
 figures (26 Nov), no IAEA Zaporizhzhia statement (26 Nov). Numbers are consistent:
-EU €1.58tn (never €1.78tn), NZ 65/130, Brent >$91, CSI +3.1%, Germany ~€560bn.
+EU €45bn Ukraine loan (budget no deal), NZ 65/130, Brent ~$97, CSI +3.8%, Germany €556bn,
+Sensex -989, Mackenzie 123 deaths, Russia fires 155 drones, Thanksgiving online $7.1bn.
 
 ## How it is built
 
@@ -43,22 +46,28 @@ EU €1.58tn (never €1.78tn), NZ 65/130, Brent >$91, CSI +3.1%, Germany ~€56
 
 ## Verification (builder, by eye)
 
-- Read the rendered PNG directly: date huge and readable, all 26 stories spelled correctly,
-  no garbled text, no 25/26 Nov trap stories, 7 regions, 13 drawn scenes, map pins on the
-  right continents, timeline labels clear, footer date-check explicit.
+- Read the rendered PNG directly: date huge and readable, all 40 stories spelled correctly,
+  no garbled text, no 25/26 Nov trap stories, 10 regions (S. Asia 6 India stories only;
+  Rio in its own S. America chip), 13 drawn scenes, map pins on the right continents
+  (Rio pin in the Atlantic east of Brazil with a leader line; Wellington pin pulled in
+  from the panel edge with a leader line), timeline labels clear, footer date-check explicit.
 - Two defects found and fixed in review: (1) timeline labels overlapped the section title
   (line moved down, one event dropped from the label set); (2) "00:02 Gulf" and "01:41 EU"
   labels ran together (first shortened to "00:02"). Re-read after fix: timeline clean.
-- Shrunk to 300 px: the date, the three hero scenes and the grid headlines are still
-  readable; grid bodies are small at that width (expected at this density, same as 20261126).
+- Shrunk to 300 px: the date, the stat band, all 13 headlines (3 hero + 10 vignette, bold
+  17–21 px) and the footer DATE CHECK are still readable; the ALSO list bodies are small
+  at that width (expected at this density, same as 20261126).
 - `main.py` run twice with different `MAKEFUN_OUTPUT_DIR` values → identical sha256.
 
-## Refresh pending (before final submission)
+## Build history
 
-This is the morning build (26 stories). A refresh is required in the evening of 27 Nov UTC
-to reach the 40-story target: market closes (Nikkei/Sensex/Kospi/Hang Seng/FTSE/DAX/CAC/
-Brent/gold), cricket SF2 result, Bundestag budget-vote result, Kenya manslaughter verdict,
-Gaza developments 27 Nov, US Black Friday figures, World Bank $450m confirmation, Black Sea
-ship timing, P1–P4 confirmations, NZ coalition talks, EU Friday statements + de Cos detail.
-See research Sections 7–8. Refresh only adds verified 27 Nov UTC events; the layout
-recomputes (grid rows = ceil(text/3)) and must still fit 1024 px.
+- v1 (27 Nov morning): 26 stories, 7 regions — draft for the evening refresh.
+- Refresh (28 Nov 00:33): 40 verified stories, 9 regions — World Bank $450M dropped
+  (announced 26 Nov), Mackenzie/Gaza/Baltic/Tula/F1/OPEC+/Thanksgiving/Rio added, map
+  redrawn from lat/lon, NZ hero seats without rainbow.
+- v2/v3 (28 Nov): layout for readability vs @axzeesix (stat band, regions strip, numbered
+  ALSO list, map + ALSO side by side, bold DATE CHECK footer, bigger vignette cards).
+- v4 (28 Nov, this build): Rio out of South Asia into a 10th region (South America);
+  map pins 9 and 2 fixed; vignettes are headline cards again (17 px bold, 2 lines);
+  NZ hero is a chamber scene (Beehive + speaker desk/chair); Gulf hero brightened
+  (dusk sky, light tanker, bigger flames). Same 40 stories, no facts changed.
