@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Render entry.png for news-image-20261127 (World Broadsheet, 1024x1024).
-26 stories (3 hero + 10 vignette + 13 grid), 7 regions, 13 drawn scenes.
+40 stories (3 hero + 10 vignette + 27 grid), 9 regions, 13 drawn scenes.
 Layout + ALL art + ALL text drawn locally with PIL (DejaVu).
 No network, no random, no clock - deterministic output.
 
@@ -55,6 +55,8 @@ f_vig_s = F("DejaVuSans.ttf", 11)
 f_code = F("DejaVuSans-Bold.ttf", 13)
 f_head = F("DejaVuSans-Bold.ttf", 16)
 f_body = F("DejaVuSans.ttf", 13)
+f_ghead = F("DejaVuSans-Bold.ttf", 15)
+f_gbody = F("DejaVuSans.ttf", 12)
 f_foot = F("DejaVuSans-Bold.ttf", 13)
 f_foot2 = F("DejaVuSans.ttf", 12)
 f_small = F("DejaVuSans.ttf", 12)
@@ -65,30 +67,30 @@ f_pin = F("DejaVuSans-Bold.ttf", 11)
 # EA East Asia, SA South Asia, SEA SE Asia, GL Global.
 HEROES = [
     dict(key="eu", region="EU", head="EU SUMMIT DEADLOCKS",
-         sub="\u20ac1.58tn budget \u00b7 \u20ac45bn loan split",
+         sub="\u20ac45bn Ukraine loan \u00b7 budget no deal",
          src="Reuters \u00b7 Poland Insight"),
     dict(key="nz", region="OC", head="NEW ZEALAND HANGS",
          sub="Coalition 65/130 \u2014 one seat short",
          src="Reuters \u00b7 AP \u00b7 BBC"),
     dict(key="gulf", region="ME", head="GULF BURNS OVERNIGHT",
-         sub="Qeshm hit \u00b7 Hormuz mined \u00b7 Brent $91",
+         sub="Qeshm hit \u00b7 Hormuz mined \u00b7 Brent $97",
          src="UKMTO \u00b7 crisis briefs"),
 ]
 VIGNETTES = [
     ("blackfriday", "NA", "BLACK FRIDAY", "US stores open 06:00"),
-    ("amazon", "GL", "AMAZON STRIKES", "Make Amazon Pay, 20+ nations"),
-    ("china", "EA", "CHINA RALLIES", "CSI 300 +3.1%, STAR50 +13%"),
-    ("ibiza", "EU", "IBIZA TANKER", "Tanker capsizes, 1 dead"),
+    ("china", "EA", "CHINA RALLIES", "CSI 300 +3.8%, STAR50 +13.8%"),
     ("tube", "EU", "TUBE STRIKE, DAY 2", "Services back by 07:00"),
-    ("cricket", "ME", "CRICKET SF2", "Pakistan A v Bangladesh A"),
-    ("spain", "EU", "SPAIN'S LAST DAY", "Campaign ends; vote Sunday"),
-    ("germany", "EU", "GERMAN BUDGET", "Bundestag votes ~\u20ac560bn"),
-    ("ecb", "EU", "NEW ECB CHIEF", "Pablo Hern\u00e1ndez de Cos"),
-    ("worldbank", "EU", "WORLD BANK $450M", "For Ukraine, backed by Japan"),
+    ("cricket", "ME", "CRICKET SF2", "Pakistan A win by 5 wkts"),
+    ("spain", "EU", "SPAIN'S LAST DAY", "S\u00e1nchez defies polls; vote Sun"),
+    ("germany", "EU", "GERMAN BUDGET", "Bundestag passes \u20ac556bn"),
+    ("mackenzie", "AF", "MACKENZIE GUILTY", "123 deaths; Mombasa verdict"),
+    ("gaza", "ME", "GAZA DAWN STRIKE", "Hamas leader's son targeted"),
+    ("latvia", "EU", "LATVIA: DRONE ALERT", "NATO jets scramble"),
+    ("estonia", "EU", "ESTONIA AIR ALERT", "6 counties; jets scramble"),
 ]
 GRID = [
-    ("EU", "Russia hits Black Sea ship", "Military cargo vessel struck (IFX)"),
-    ("SA", "Sensex at 84,328.59", "Indian markets open higher (HBL)"),
+    ("EU", "Russia hits Black Sea ship", "Struck overnight; ministry confirms (IFX)"),
+    ("SA", "Sensex tumbles 989", "Closes 83,339.26, -1.17% (HBL)"),
     ("SA", "Tata Trusts sue in Bombay", "Over Chandrasekaran reappointment"),
     ("SA", "India: sugar label ruling", "Top court directs FSSAI (HBL)"),
     ("SA", "India kharif crops -5%", "Weather cuts foodgrain estimate"),
@@ -100,15 +102,30 @@ GRID = [
     ("NA", "LA schools cut AI search", "Google AI Overviews off devices"),
     ("SEA", "Singapore studies AI", "8 guiding principles issued"),
     ("OC", "Australia warns on AI", "ACCC: watch AI shopping answers"),
+    ("EU", "New ECB chief", "Pablo Hern\u00e1ndez de Cos named"),
+    ("GL", "Amazon strikes", "Make Amazon Pay, 20+ nations"),
+    ("EU", "Ibiza tanker salvage", "Divers check hull; 7,000t diesel safe"),
+    ("OC", "Luxon courts Opportunity", "Wong to talk National first (Reuters)"),
+    ("EU", "Europe rallies; gold $3,650", "DAX +2.08%; CAC +1.61%; Brent ~$97"),
+    ("CA", "Puerto Rico marches", "Black Friday protest blocks mall"),
+    ("EU", "Russia fires 155 drones", "110 downed; Kyiv mall hit, 7 hurt"),
+    ("EU", "Tula rubber plant hit", "Iskander-fuel site ablaze (Kyiv)"),
+    ("ME", "Antonelli tops F1 FP1", "Mercedes 1-2 in Qatar (F1.com)"),
+    ("ME", "OPEC+ holds output", "Q1 2027 targets kept; meet Sun"),
+    ("EA", "Japan Tobacco rallies", "Imperial \u00a325.9bn deal in focus"),
+    ("NA", "Thanksgiving sales $7.1bn", "US online +10.4% (Adobe)"),
+    ("OC", "Australia tips $7.2bn", "Record Black Friday spend (ARA)"),
+    ("SA", "Rio arrests 'Capit\u00e3o L\u00e9o'", "Militia-linked officer held"),
 ]
 N = len(HEROES) + len(VIGNETTES) + len(GRID)
-assert N == 26, f"expected 26 stories, got {N}"
+assert N == 40, f"expected 40 stories, got {N}"
 ALL_REGIONS = ({s["region"] for s in HEROES}
                | {v[1] for v in VIGNETTES} | {g[0] for g in GRID})
 REGIONS = sorted(ALL_REGIONS - {"GL"})
-assert len(REGIONS) == 7, f"expected 7 regions, got {REGIONS}"
+assert len(REGIONS) == 9, f"expected 9 regions, got {REGIONS}"
 REGION_COL = {"EU": INK, "NA": RED, "EA": TEAL, "ME": GOLD,
-              "OC": GREEN, "SA": ORANGE, "SEA": PURPLE, "GL": GREY}
+              "OC": GREEN, "SA": ORANGE, "SEA": PURPLE, "GL": GREY,
+              "AF": BROWN, "CA": (40, 120, 180)}
 
 # UTC timeline: (hour, label or None, side -1 above / +1 below)
 TIMELINE = [
@@ -120,17 +137,23 @@ TIMELINE = [
     (3.8, None, 0),
     (5.417, "05:25 Ship", 1),
     (5.9, "05:54 CSI", -1),
+    (9.117, "09:07 Tula", 1),
     (10.0, "10:00 Cricket", -1),
+    (14.167, "14:10 Bundestag", -1),
+    (15.65, "15:39 Mackenzie", 1),
+    (17.467, "17:28 Cricket", -1),
 ]
-# Map pins: (number, x, y, label) — coordinates inside the map box.
-MAP_PINS = [
-    (1, 490, 565, "EUROPE"),
-    (2, 835, 622, "OCEANIA"),
-    (3, 548, 582, "MIDDLE EAST"),
-    (4, 160, 574, "N. AMERICA"),
-    (5, 705, 574, "E. ASIA"),
-    (6, 628, 592, "S. ASIA"),
-    (7, 715, 613, "SE ASIA"),
+# Map pins: (number, lat, lon, label) — px/py computed from lat/lon below.
+PINS_LATLON = [
+    (1, 50.85, 4.35, "EUROPE"),
+    (2, -41.29, 174.78, "OCEANIA"),
+    (3, 26.5, 56.5, "HORMUZ"),
+    (4, -4.05, 39.72, "AFRICA"),
+    (5, 31.5, 34.47, "GAZA"),
+    (6, 59.44, 24.75, "BALTIC"),
+    (7, 18.47, -66.12, "CARIBBEAN"),
+    (8, 25.29, 51.53, "QATAR F1"),
+    (9, -22.91, -43.17, "RIO"),
 ]
 
 img = Image.new("RGB", (W, H), PAPER)
@@ -198,18 +221,20 @@ def scene_nz(x, y, w, h):
         d.line([bx + 4, yy, bx + bw - 4, yy], fill=(120, 125, 130), width=1)
     d.pieslice([bx + 6, by - 8, bx + bw - 6, by + 14], 180, 360, fill=(120, 125, 130))
     d.rectangle([x, y + h - 8, x + w, y + h], fill=(110, 140, 110))
-    cx, cy = x + 205, y + h - 2
-    counts = [48, 44, 38]  # 130 seats in a hemicycle
+    # parliament seats as straight rows (not arcs): 13 cols x 10 rows = 130.
+    # First 65 blue (coalition, one short of the 66 majority); seat 66 is
+    # drawn empty with a gold outline + star: the missing seat.
     cols = [BLUE] * 65 + [GREY] * 28 + [RED] * 20 + [GREEN] * 17
-    idx = 0
-    for ri, cnt in enumerate(counts):
-        r = 66 - ri * 12
-        for j in range(cnt):
-            ang = math.pi * (j + 0.5) / cnt
-            px = cx - r * math.cos(ang)
-            py = cy - r * math.sin(ang)
-            d.ellipse([px - 3, py - 3, px + 3, py + 3], fill=cols[idx])
-            idx += 1
+    sx0, sy0 = x + 84, y + 8
+    for idx in range(130):
+        row, col = divmod(idx, 13)
+        px, py = sx0 + col * 15, sy0 + row * 8
+        if idx == 65:
+            continue  # drawn highlighted below
+        d.rectangle([px, py, px + 12, py + 6], fill=cols[idx])
+    mx, my = sx0 + (65 % 13) * 15, sy0 + (65 // 13) * 8
+    d.rectangle([mx, my, mx + 12, my + 6], outline=GOLD, width=2, fill=WHITE)
+    star(mx + 6, my - 5, 5, GOLD)
 
 
 def scene_gulf(x, y, w, h):
@@ -342,11 +367,70 @@ def v_worldbank(x, y, w, h):
     d.rectangle([x + 140, y + 42, x + 168, y + 48], fill=(255, 213, 0))
 
 
+def v_mackenzie(x, y, w, h):
+    d.rectangle([x, y, x + w, y + h], fill=(242, 238, 225))
+    for cx0 in (x + 22, x + 148):
+        d.rectangle([cx0, y + 12, cx0 + 12, y + 46], fill=(150, 150, 145))
+        d.rectangle([cx0 - 4, y + 8, cx0 + 16, y + 12], fill=(120, 120, 115))
+        d.rectangle([cx0 - 4, y + 46, cx0 + 16, y + 50], fill=(120, 120, 115))
+    d.rectangle([x + 78, y + 6, x + 108, y + 10], fill=INK)
+    d.line([x + 93, y + 10, x + 93, y + 42], fill=INK, width=3)
+    d.line([x + 58, y + 14, x + 128, y + 14], fill=INK, width=2)
+    for cx0 in (x + 58, x + 128):
+        d.polygon([(cx0, y + 14), (cx0 - 12, y + 30), (cx0 + 12, y + 30)],
+                  outline=INK, width=2)
+    d.rectangle([x + 84, y + 42, x + 102, y + 48], fill=BROWN)
+
+
+def v_gaza(x, y, w, h):
+    d.rectangle([x, y, x + w, y + h], fill=(25, 25, 55))
+    for sx, sy in [(x + 20, y + 10), (x + 60, y + 6), (x + 100, y + 12),
+                   (x + 170, y + 8)]:
+        d.ellipse([sx - 1, sy - 1, sx + 1, sy + 1], fill=WHITE)
+    d.rectangle([x + 18, y + 22, x + 58, y + 48], fill=(60, 60, 80))
+    d.rectangle([x + 68, y + 14, x + 104, y + 48], fill=(70, 70, 90))
+    d.rectangle([x + 118, y + 26, x + 162, y + 48], fill=(60, 60, 80))
+    for wx, wy in [(x + 28, y + 30), (x + 44, y + 30), (x + 78, y + 22),
+                   (x + 90, y + 22), (x + 128, y + 34), (x + 146, y + 34)]:
+        d.rectangle([wx, wy, wx + 4, wy + 5], fill=(255, 220, 120))
+    star(x + 150, y + 12, 11, (255, 140, 0))
+    star(x + 150, y + 12, 6, (255, 210, 60))
+
+
+def v_latvia(x, y, w, h):
+    d.rectangle([x, y, x + w, y + h], fill=(200, 220, 240))
+    d.line([(x + 8, y + 40), (x + 46, y + 34)], fill=WHITE, width=2)
+    d.polygon([(x + 46, y + 26), (x + 108, y + 30), (x + 96, y + 36),
+               (x + 52, y + 34)], fill=INK)
+    d.polygon([(x + 66, y + 28), (x + 76, y + 14), (x + 84, y + 28)], fill=INK)
+    d.polygon([(x + 66, y + 32), (x + 76, y + 44), (x + 84, y + 32)], fill=INK)
+    d.rectangle([x + 136, y + 18, x + 150, y + 22], fill=INK)
+    for dx, dy in [(x + 134, y + 14), (x + 152, y + 14), (x + 134, y + 24),
+                   (x + 152, y + 24)]:
+        d.ellipse([dx - 2, dy - 2, dx + 2, dy + 2], outline=INK, width=1)
+    d.line([x + 143, y + 22, x + 143, y + 30], fill=INK, width=1)
+
+
+def v_estonia(x, y, w, h):
+    d.rectangle([x, y, x + w, y + h], fill=(200, 220, 240))
+    for r in (10, 18, 26):
+        d.arc([x + 34 - r, y + 26 - r, x + 34 + r, y + 26 + r], 270, 90,
+              fill=INK, width=1)
+    d.ellipse([x + 52, y + 18, x + 58, y + 24], fill=RED)
+    d.polygon([(x + 84, y + 30), (x + 130, y + 33), (x + 120, y + 38),
+               (x + 90, y + 36)], fill=INK)
+    d.polygon([(x + 100, y + 31), (x + 108, y + 20), (x + 114, y + 31)], fill=INK)
+    d.polygon([(x + 146, y + 8), (x + 170, y + 8), (x + 158, y + 30)],
+              fill=(255, 204, 0), outline=INK)
+    d.text((x + 155, y + 12), "!", font=F("DejaVuSans-Bold.ttf", 14), fill=INK)
+
+
 VIG_SCENES = {
     "blackfriday": v_blackfriday, "amazon": v_amazon, "china": v_china,
     "ibiza": v_ibiza, "tube": v_tube, "cricket": v_cricket,
     "spain": v_spain, "germany": v_germany, "ecb": v_ecb,
-    "worldbank": v_worldbank,
+    "worldbank": v_worldbank, "mackenzie": v_mackenzie, "gaza": v_gaza,
+    "latvia": v_latvia, "estonia": v_estonia,
 }
 
 # ------------------------------------------------------------------ masthead
@@ -358,7 +442,7 @@ center(86, f"{N} STORIES  \u00b7  {len(REGIONS)} REGIONS  \u00b7  13 DRAWN SCENE
 d.rectangle([28, 108, 996, 112], fill=INK)
 
 # ------------------------------------------------------------------ hero row
-HX0, HY0, HW, HH = 28, 120, 314, 186
+HX0, HY0, HW, HH = 28, 120, 314, 164
 GAP = 14
 for i, h in enumerate(HEROES):
     x = HX0 + i * (HW + GAP)
@@ -379,11 +463,11 @@ for i, h in enumerate(HEROES):
     d.text((x + 10, sub_y + 18), h["src"], font=f_src, fill=GREY)
 
 # ------------------------------------------------------------- vignette strip
-VY0 = 313
+VY0 = 291
 d.rectangle([28, VY0, 996, VY0 + 2], fill=INK)
 d.text((28, VY0 + 6), "IN PICTURES \u2014 10 MORE SCENES", font=f_tag, fill=INK)
-VW, VH, VGAP = 187, 80, 8
-VROW0 = 340
+VW, VH, VGAP = 187, 72, 8
+VROW0 = 318
 for i, (key, region, head, sub) in enumerate(VIGNETTES):
     col, row = i % 5, i // 5
     x = 28 + col * (VW + VGAP)
@@ -392,32 +476,97 @@ for i, (key, region, head, sub) in enumerate(VIGNETTES):
     VIG_SCENES[key](x, y, VW, 52)
     hw = text_w(head, f_vig_h)
     assert hw <= VW - 4, f"vignette headline too long: {head} ({hw:.0f}px)"
-    d.text((x + 2, y + 56), head, font=f_vig_h, fill=INK)
+    d.text((x + 2, y + 54), head, font=f_vig_h, fill=INK)
     sw = text_w(sub, f_vig_s)
     assert sw <= VW - 4, f"vignette sub too long: {sub} ({sw:.0f}px)"
-    d.text((x + 2, y + 71), sub, font=f_vig_s, fill=INK)
-VIG_END = VROW0 + 2 * VH + 8  # 516
+    d.text((x + 2, y + 67), sub, font=f_vig_s, fill=INK)
+VIG_END = VROW0 + 2 * VH + 14  # 476; last sub ends 476
 
 # ------------------------------------------------------------------ map strip
 MY0 = VIG_END + 4
 d.rectangle([28, MY0, 996, MY0 + 2], fill=INK)
-d.text((28, MY0 + 6), "WORLD MAP \u2014 7 REGIONS", font=f_tag, fill=INK)
+d.text((28, MY0 + 6), f"WORLD MAP \u2014 {len(REGIONS)} REGIONS", font=f_tag, fill=INK)
 MAP_Y0, MAP_Y1 = MY0 + 24, MY0 + 120
 d.rectangle([28, MAP_Y0, 996, MAP_Y1], outline=INK, width=1, fill=MAP_BG)
-CONTINENTS = [
-    [(80, 560), (130, 552), (210, 552), (255, 562), (245, 586), (195, 600),
-     (145, 598), (95, 586), (66, 574)],  # N. America
-    [(278, 548), (300, 548), (294, 559), (276, 559)],  # Greenland
-    [(220, 604), (262, 601), (288, 612), (272, 628), (238, 630), (214, 618)],  # S. America
-    [(458, 556), (500, 551), (522, 559), (512, 574), (482, 578), (460, 568)],  # Europe
-    [(466, 580), (512, 578), (536, 590), (526, 624), (492, 630), (470, 610),
-     (459, 592)],  # Africa
-    [(526, 556), (700, 550), (880, 556), (905, 578), (880, 602), (800, 612),
-     (700, 608), (620, 600), (560, 585), (530, 568)],  # Asia
-    [(700, 612), (732, 610), (726, 622), (698, 620)],  # SE Asia islands
-    [(742, 614), (762, 612), (759, 623), (739, 621)],
-    [(790, 615), (862, 613), (878, 624), (832, 631), (794, 628)],  # Australia
+
+
+def ll(lon, lat):
+    """Equirectangular lat/lon -> px inside the map box (lon -180..180,
+    lat +75..-75). Pins and continents share this projection."""
+    return (28 + (lon + 180) / 360 * 968,
+            MAP_Y0 + (75 - lat) / 150 * (MAP_Y1 - MAP_Y0))
+
+
+# Simplified but true-to-shape continent outlines (lon, lat).
+CONTINENTS_LL = [
+    [(-168, 66), (-155, 71), (-140, 70), (-125, 70), (-110, 68), (-95, 69),
+     (-85, 66), (-78, 62), (-68, 58), (-60, 55), (-55, 52), (-60, 47),
+     (-65, 44), (-70, 42), (-74, 40), (-76, 35), (-80, 32), (-81, 25),
+     (-84, 30), (-89, 30), (-93, 30), (-97, 26), (-91, 19), (-87, 16),
+     (-83, 15), (-80, 10), (-77, 8), (-80, 8), (-83, 9), (-86, 12),
+     (-90, 14), (-94, 17), (-97, 16), (-105, 20), (-110, 24), (-114, 29),
+     (-120, 34), (-124, 42), (-125, 49), (-130, 54), (-135, 58), (-140, 60),
+     (-152, 60), (-158, 58), (-165, 60)],  # N. America
+    [(-58, 64), (-52, 60), (-43, 60), (-40, 65), (-32, 68), (-22, 70),
+     (-20, 74), (-25, 78), (-35, 80), (-45, 80), (-55, 76), (-58, 72)],  # Greenland
+    [(-78, 8), (-72, 12), (-64, 10), (-60, 8), (-52, 5), (-50, 0),
+     (-44, -3), (-38, -5), (-35, -8), (-39, -13), (-41, -22), (-48, -27),
+     (-53, -33), (-58, -38), (-62, -41), (-65, -45), (-68, -50), (-69, -52),
+     (-71, -54), (-73, -50), (-73, -44), (-73, -37), (-71, -30), (-70, -23),
+     (-75, -15), (-79, -8), (-81, -4), (-80, 1)],  # S. America
+    [(-10, 36), (-9, 38), (-9, 43), (-1, 44), (-2, 48), (-5, 49), (0, 50),
+     (3, 53), (7, 55), (8, 57), (10, 58), (6, 60), (8, 62), (12, 64),
+     (16, 66), (20, 70), (26, 71), (31, 70), (30, 66), (27, 64), (24, 60),
+     (22, 58), (24, 57), (21, 55), (18, 54), (12, 54), (8, 53), (4, 52),
+     (0, 50), (-3, 48), (-5, 46), (-2, 43), (0, 43), (3, 42), (8, 44),
+     (12, 44), (16, 42), (18, 40), (15, 39), (12, 38), (8, 39), (3, 38),
+     (-1, 37), (-6, 36)],  # Europe
+    [(-17, 15), (-16, 20), (-10, 30), (-6, 35), (0, 36), (10, 37),
+     (11, 34), (20, 32), (30, 31), (32, 31), (34, 28), (37, 22), (39, 20),
+     (43, 12), (48, 11), (51, 10), (44, 5), (41, 0), (40, -5), (40, -12),
+     (36, -18), (33, -26), (28, -33), (20, -35), (17, -32), (15, -27),
+     (12, -18), (13, -12), (12, -6), (9, 4), (4, 6), (-8, 5), (-13, 8),
+     (-17, 12)],  # Africa
+    [(28, 41), (30, 45), (36, 45), (41, 44), (45, 42), (48, 40), (50, 42),
+     (54, 45), (58, 48), (62, 52), (68, 55), (72, 58), (78, 62), (84, 66),
+     (90, 70), (98, 73), (106, 74), (114, 73), (122, 72), (130, 71),
+     (138, 71), (146, 70), (154, 69), (160, 69), (168, 66), (178, 65),
+     (178, 62), (170, 62), (162, 60), (156, 56), (150, 50), (142, 46),
+     (138, 42), (132, 40), (127, 38), (126, 35), (122, 32), (120, 28),
+     (118, 24), (114, 22), (110, 20), (108, 16), (105, 9), (103, 7),
+     (100, 10), (98, 14), (95, 16), (92, 21), (89, 22), (86, 20), (82, 16),
+     (80, 13), (77, 8), (76, 10), (74, 15), (72, 20), (68, 23), (65, 25),
+     (61, 25), (57, 26), (54, 27), (51, 28), (49, 30), (50, 29), (51, 26),
+     (54, 24), (56, 26), (59, 22), (58, 20), (55, 17), (52, 15), (48, 14),
+     (45, 13), (43, 12), (41, 16), (39, 20), (37, 24), (35, 28), (35, 31),
+     (36, 36), (33, 35), (30, 36)],  # Asia
+    [(109, 1), (113, 4), (117, 6), (119, 1), (117, -3), (113, -3),
+     (110, -1)],  # Borneo
+    [(95, 5), (98, 3), (101, 0), (104, -3), (106, -5), (104, -5), (100, -1),
+     (97, 2)],  # Sumatra
+    [(105, -6), (110, -7), (114, -8), (114, -7), (108, -6)],  # Java
+    [(131, -1), (136, -2), (141, -3), (146, -6), (150, -8), (147, -8),
+     (142, -8), (137, -7), (132, -4)],  # New Guinea
+    [(113, -22), (114, -30), (115, -33), (118, -35), (124, -33), (129, -32),
+     (132, -32), (135, -35), (138, -35), (140, -38), (145, -38), (150, -37),
+     (153, -32), (153, -27), (150, -22), (146, -19), (142, -15), (142, -11),
+     (139, -15), (136, -12), (135, -15), (132, -12), (130, -13), (126, -14),
+     (122, -17), (118, -20)],  # Australia
+    [(167, -45), (170, -42), (173, -40), (175, -38), (177, -38), (175, -40),
+     (172, -43), (168, -46)],  # New Zealand
 ]
+CONTINENTS = [[ll(lon, lat) for lon, lat in poly] for poly in CONTINENTS_LL]
+# Pin positions from the same projection; a pin closer than 20px to an
+# earlier pin is shifted up 14px with a leader line to its true spot.
+MAP_PINS = []
+for num, lat, lon, label in PINS_LATLON:
+    px, py = ll(lon, lat)
+    tx, ty = px, py
+    for _, qx, qy, _, _, _ in MAP_PINS:
+        if (px - qx) ** 2 + (py - qy) ** 2 < 20 ** 2:
+            py -= 14
+            break
+    MAP_PINS.append((num, px, py, label, tx, ty))
 # faint graticule so the strip reads as a map, not two green slabs
 for gx in (200, 440, 680, 920):
     for yy in range(MAP_Y0, MAP_Y1, 12):
@@ -425,14 +574,15 @@ for gx in (200, 440, 680, 920):
 for gy in (MAP_Y0 + 28, MAP_Y0 + 60):
     for xx in range(28, 996, 12):
         d.line([xx, gy, min(xx + 6, 996), gy], fill=(205, 215, 228), width=1)
-# shift continent coords into the map box (they were drafted at y 548-631)
 for poly in CONTINENTS:
     d.polygon(poly, fill=LAND, outline=INK)
-for num, px, py, label in MAP_PINS:
+for num, px, py, label, tx, ty in MAP_PINS:
+    if (px, py) != (tx, ty):
+        d.line([px, py + 8, tx, ty], fill=GREY, width=1)
     d.ellipse([px - 9, py - 9, px + 9, py + 9], fill=RED, outline=WHITE, width=1)
     tw = text_w(str(num), f_pin)
     d.text((px - tw / 2, py - 7), str(num), font=f_pin, fill=WHITE)
-legend = "  \u00b7  ".join(f"{n} {lab}" for n, _, _, lab in MAP_PINS)
+legend = "  \u00b7  ".join(f"{n} {lab}" for n, _, _, lab, _, _ in MAP_PINS)
 center(MAP_Y1 + 4, legend, f_small)
 MAP_END = MAP_Y1 + 20
 
@@ -440,7 +590,7 @@ MAP_END = MAP_Y1 + 20
 TY0 = MAP_END + 4
 d.rectangle([28, TY0, 996, TY0 + 2], fill=INK)
 d.text((28, TY0 + 6), "UTC TIMELINE \u2014 FRIDAY 27 NOVEMBER 2026", font=f_tag, fill=INK)
-tl_y = TY0 + 48
+tl_y = TY0 + 41
 d.line([48, tl_y, 976, tl_y], fill=INK, width=2)
 for hr, label, side in TIMELINE:
     px = 48 + hr / 24 * 928
@@ -454,7 +604,7 @@ TL_END = tl_y + 26
 
 # ------------------------------------------------------------------ grid
 GY0 = TL_END + 8
-COLW, ROWH, CGAP, RPITCH = 317, 42, 8, 42
+COLW, ROWH, CGAP, RPITCH = 317, 29, 8, 29
 rows = math.ceil(len(GRID) / 3)
 for i, (code, head, body) in enumerate(GRID):
     col, row = i % 3, i // 3
@@ -462,13 +612,13 @@ for i, (code, head, body) in enumerate(GRID):
     y = GY0 + row * RPITCH
     d.rectangle([x, y, x + COLW, y + ROWH], outline=INK, width=1, fill=WHITE)
     cw = text_w(code, f_code)
-    d.text((x + 8, y + 5), code, font=f_code, fill=REGION_COL[code])
-    hw = text_w(head, f_head)
+    d.text((x + 8, y + 4), code, font=f_code, fill=REGION_COL[code])
+    hw = text_w(head, f_ghead)
     assert hw <= COLW - 20 - cw - 6, f"grid headline too long: {head} ({hw:.0f}px)"
-    d.text((x + 8 + cw + 6, y + 3), head, font=f_head, fill=INK)
-    bw = text_w(body, f_body)
+    d.text((x + 8 + cw + 6, y + 2), head, font=f_ghead, fill=INK)
+    bw = text_w(body, f_gbody)
     assert bw <= COLW - 20, f"grid body too long: {body} ({bw:.0f}px)"
-    d.text((x + 8, y + 23), body, font=f_body, fill=INK)
+    d.text((x + 8, y + 15), body, font=f_gbody, fill=INK)
 GRID_END = GY0 + (rows - 1) * RPITCH + ROWH
 
 # ------------------------------------------------------------------ footer
@@ -477,7 +627,8 @@ d.rectangle([28, FY0, 996, FY0 + 2], fill=INK)
 center(FY0 + 8, "DATE CHECK \u2014 Every story on this page happened or was first "
        "reported on Friday 27 November 2026.", f_foot)
 center(FY0 + 24, "Sources: Reuters \u00b7 AP \u00b7 BBC \u00b7 Hindu BusinessLine \u00b7 "
-       "TfL \u00b7 UKMTO \u00b7 Sky News \u00b7 Asahi", f_foot2, GREY)
+       "TfL \u00b7 UKMTO \u00b7 Sky News \u00b7 Asahi \u00b7 Kyiv Post \u00b7 Ukrinform \u00b7 "
+       "ERR \u00b7 Rio Times \u00b7 F1.com \u00b7 Adobe", f_foot2, GREY)
 center(FY0 + 40, "Overnight events are labelled with UTC times. "
        "All events dated 27 Nov 2026 (any timezone).", f_foot2, GREY)
 FOOT_END = FY0 + 52
